@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use catfish_proto::discord::Event;
+use catfish_proto::discord::{Event, Posted, Reply};
 use reqwest::{Response, StatusCode};
 
 pub struct Client {
@@ -35,6 +35,15 @@ impl Client {
         let response = check(response.map_err(temporary)?).await?;
         response.json().await.map_err(temporary)
     }
+
+    /// Never retried here: after a timeout the message may be posted already.
+    pub async fn reply(&self, channel: u64, reply: &Reply) -> Result<Posted, ClientError> {
+        let url = format!("{}/v1/discord/channels/{channel}/messages", self.url);
+        let request = self.http.post(url).json(reply);
+        let response = request.bearer_auth(&self.token).send().await;
+        let response = check(response.map_err(temporary)?).await?;
+        response.json().await.map_err(temporary)
+    }
 }
 
 async fn check(response: Response) -> Result<Response, ClientError> {
@@ -55,9 +64,13 @@ fn temporary(error: reqwest::Error) -> ClientError {
 
 #[cfg(test)]
 mod tests {
-    use wiremock::{Mock, MockServer, ResponseTemplate, matchers::header};
+    use serde_json::json;
+    use wiremock::{
+        Mock, MockServer, ResponseTemplate,
+        matchers::{body_json, header, path},
+    };
 
-    use super::{Client, ClientError};
+    use super::{Client, ClientError, Reply};
 
     async fn error_for(status: u16) -> ClientError {
         let server = MockServer::start().await;
@@ -78,5 +91,22 @@ mod tests {
         for status in [401, 404] {
             assert!(matches!(error_for(status).await, ClientError::Fatal(_)));
         }
+    }
+
+    #[tokio::test]
+    async fn reply_names_the_thread() {
+        let server = MockServer::start().await;
+        let body = json!({ "thread": "456", "text": "done" });
+        Mock::given(path("/v1/discord/channels/123/messages"))
+            .and(body_json(body))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "message": "9" })))
+            .mount(&server)
+            .await;
+        let client = Client::new(server.uri(), "secret".into()).unwrap();
+        let reply = Reply {
+            thread: Some("456".into()),
+            text: "done".into(),
+        };
+        assert_eq!(client.reply(123, &reply).await.unwrap().message, "9");
     }
 }
