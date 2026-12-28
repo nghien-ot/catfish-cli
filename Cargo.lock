@@ -203,11 +203,13 @@ dependencies = [
  "anyhow",
  "axum",
  "catfish-proto",
+ "serde",
  "serde_json",
  "sqlx",
  "subtle",
  "time",
  "tokio",
+ "tower",
  "tracing",
 ]
 
