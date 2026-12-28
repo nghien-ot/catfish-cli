@@ -35,6 +35,20 @@ pub struct Event {
     pub at: OffsetDateTime,
 }
 
+/// A message to post. Goes to the channel itself without a `thread`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Reply {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thread: Option<String>,
+    pub text: String,
+}
+
+/// The ID of a posted message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Posted {
+    pub message: String,
+}
+
 #[cfg(test)]
 #[path = "discord_tests.rs"]
 mod tests;
