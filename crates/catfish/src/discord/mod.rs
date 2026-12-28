@@ -1,5 +1,6 @@
 mod args;
 mod client;
+mod listen;
 
 pub use args::DiscordArgs;
 use args::DiscordCommand;
@@ -9,11 +10,8 @@ pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
     let client = Client::new(args.url, args.token)?;
     match args.command {
         DiscordCommand::Listen(args) => {
-            // One page for now. Streaming comes next.
-            for event in client.events(args.channel.get(), args.from_cursor).await? {
-                println!("{}", serde_json::to_string(&event)?);
-            }
-            Ok(())
+            let mut out = std::io::stdout().lock();
+            listen::listen(&client, &args, listen::POLL_INTERVAL, &mut out).await
         }
         DiscordCommand::Reply(_) => anyhow::bail!("`discord reply` is not implemented yet"),
     }
