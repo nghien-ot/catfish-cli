@@ -1,0 +1,38 @@
+# For Coolify. It fills in the SERVICE_ variables, asks for the ones marked
+# with ":?", and gives the server an HTTPS domain.
+services:
+  server:
+    build: .
+    init: true
+    restart: unless-stopped
+    environment:
+      SERVICE_URL_SERVER_8080:
+      # From the Discord developer portal. Only the server knows it.
+      DISCORD_TOKEN: ${DISCORD_TOKEN:?}
+      # One random token per client machine, comma separated, 32+ characters.
+      CATFISH_TOKENS: ${CATFISH_TOKENS:?}
+      DATABASE_URL: postgres://catfish:${SERVICE_PASSWORD_DB}@db/catfish
+    expose: ["8080"]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: curl -fsS http://127.0.0.1:8080/health
+      interval: 10s
+      start_period: 20s
+
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: catfish
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_DB}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -U catfish
+      interval: 5s
+      start_period: 20s
+
+volumes:
+  db:
