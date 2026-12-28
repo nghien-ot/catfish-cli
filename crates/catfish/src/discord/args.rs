@@ -4,6 +4,12 @@ use clap::{Args, Subcommand};
 
 #[derive(Debug, Args)]
 pub struct DiscordArgs {
+    /// Address of the catfish server.
+    #[arg(long, env = "CATFISH_URL")]
+    pub url: String,
+    /// Client token. Prefer the environment variable: arguments are visible to other processes.
+    #[arg(long, env = "CATFISH_TOKEN", hide_env_values = true)]
+    pub token: String,
     #[command(subcommand)]
     pub command: DiscordCommand,
 }

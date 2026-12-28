@@ -4,7 +4,16 @@ use super::DiscordCommand;
 use crate::cli::{Cli, Command};
 
 fn parse(args: &[&str]) -> Result<DiscordCommand, clap::Error> {
-    let argv = ["catfish", "discord"].iter().chain(args);
+    let argv = [
+        "catfish",
+        "discord",
+        "--url",
+        "http://localhost",
+        "--token",
+        "t",
+    ]
+    .iter()
+    .chain(args);
     Cli::try_parse_from(argv).map(|cli| match cli.command {
         Command::Discord(discord) => discord.command,
     })
