@@ -1,5 +1,6 @@
 mod channels;
 mod convert;
+mod ingest;
 mod text;
 
 use std::sync::Arc;
@@ -9,6 +10,7 @@ use twilight_http::error::{Error, ErrorType};
 use twilight_model::id::{Id, marker::UserMarker};
 
 pub use convert::{delete_event, edit_event, message_event, snowflake};
+pub use ingest::handle;
 
 /// What it takes to turn Discord data into stored events.
 #[derive(Clone)]
