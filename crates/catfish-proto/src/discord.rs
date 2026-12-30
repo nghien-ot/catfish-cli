@@ -40,6 +40,9 @@ pub struct Event {
 pub struct Reply {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thread: Option<String>,
+    /// The only role that the text may ping.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ping_role: Option<String>,
     pub text: String,
 }
 

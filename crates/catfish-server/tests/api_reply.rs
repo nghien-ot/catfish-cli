@@ -12,7 +12,7 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
-    matchers::{body_partial_json, method, path},
+    matchers::{body_json, body_partial_json, method, path},
 };
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
@@ -57,6 +57,30 @@ async fn posts_to_the_channel_or_its_thread(pool: PgPool) {
     );
     let to_thread = json!({ "text": "to thread", "thread": "456" });
     assert_eq!(post(&pool, &server, 123, to_thread).await, 200);
+}
+
+#[sqlx::test(migrator = "MIGRATOR")]
+async fn pings_only_the_role_it_is_given(pool: PgPool) {
+    let server = MockServer::start().await;
+    let text = "<@&77> <@&78>";
+    for mentions in [
+        json!({ "parse": ["users"] }),
+        json!({ "parse": ["users"], "roles": ["77"] }),
+    ] {
+        let body = json!({ "content": text, "allowed_mentions": mentions });
+        Mock::given(path("/api/v10/channels/123/messages"))
+            .and(body_json(body))
+            .respond_with(ResponseTemplate::new(200).set_body_json(message_json(123, 1, text)))
+            .expect(1)
+            .mount(&server)
+            .await;
+    }
+    let plain = json!({ "text": text });
+    assert_eq!(post(&pool, &server, 123, plain).await, 200);
+    let ping = json!({ "text": text, "ping_role": "77" });
+    assert_eq!(post(&pool, &server, 123, ping).await, 200);
+    let bad = json!({ "text": text, "ping_role": "everyone" });
+    assert_eq!(post(&pool, &server, 123, bad).await, 400);
 }
 
 #[sqlx::test(migrator = "MIGRATOR")]

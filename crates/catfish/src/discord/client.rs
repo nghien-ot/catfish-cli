@@ -113,7 +113,7 @@ mod tests {
     #[tokio::test]
     async fn reply_names_the_thread() {
         let server = MockServer::start().await;
-        let body = json!({ "thread": "456", "text": "done" });
+        let body = json!({ "thread": "456", "ping_role": "77", "text": "done" });
         Mock::given(path("/v1/discord/channels/123/messages"))
             .and(body_json(body))
             .respond_with(ResponseTemplate::new(200).set_body_json(json!({ "message": "9" })))
@@ -122,6 +122,7 @@ mod tests {
         let client = Client::new(server.uri(), "secret".into()).unwrap();
         let reply = Reply {
             thread: Some("456".into()),
+            ping_role: Some("77".into()),
             text: "done".into(),
         };
         assert_eq!(client.reply(123, &reply).await.unwrap().message, "9");

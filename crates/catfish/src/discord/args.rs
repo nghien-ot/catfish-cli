@@ -40,6 +40,9 @@ pub struct ReplyArgs {
     /// Thread ID, as shown in the `listen` output.
     #[arg(long)]
     pub thread: Option<NonZeroU64>,
+    /// Role that a `<@&ROLE>` in the text may ping; other roles are never pinged
+    #[arg(long)]
+    pub ping_role: Option<NonZeroU64>,
     /// Message text.
     pub text: String,
 }

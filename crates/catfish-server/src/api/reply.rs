@@ -4,7 +4,10 @@ use axum::{
 };
 use catfish_proto::discord::{Posted, Reply};
 use twilight_http::error::ErrorType;
-use twilight_model::id::Id;
+use twilight_model::{
+    channel::message::{AllowedMentions, MentionType},
+    id::Id,
+};
 
 use super::{AppState, error::ApiError};
 use crate::{
@@ -38,7 +41,24 @@ pub async fn post(
         return Err(not_found(channel, &reply));
     }
 
-    let request = state.bot.http.create_message(target).content(&reply.text);
+    let roles =
+        match &reply.ping_role {
+            Some(role) => {
+                vec![role.parse().map_err(|_| {
+                    ApiError::BadRequest(format!("{role} is not a Discord role ID"))
+                })?]
+            }
+            None => Vec::new(),
+        };
+    let mentions = AllowedMentions {
+        parse: vec![MentionType::Users],
+        roles,
+        ..AllowedMentions::default()
+    };
+    let request = state.bot.http.create_message(target);
+    let request = request
+        .content(&reply.text)
+        .allowed_mentions(Some(&mentions));
     match request.await {
         Ok(response) => Ok(Json(Posted {
             message: snowflake(response.model().await?.id).to_string(),
