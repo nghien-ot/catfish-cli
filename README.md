@@ -38,10 +38,11 @@ Streams the channel and all of its threads. Without a cursor it starts from the 
 ### Reply
 
 ```
-catfish discord reply <channel> [--thread <thread>] "text"
+catfish discord reply <channel> [--thread <thread>] [--ping-role <role>] "text"
 ```
 
-The bot posts the text, at most 2000 characters. It can mention users, but not roles or everyone.
+The bot posts the text, at most 2000 characters. It can mention users, but never everyone.
+A role mention, `<@&role>`, notifies people only if `--ping-role` names that role.
 
 ### Open a thread
 

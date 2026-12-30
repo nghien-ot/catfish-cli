@@ -17,6 +17,7 @@ pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
         DiscordCommand::Reply(args) => {
             let reply = Reply {
                 thread: args.thread.map(|thread| thread.to_string()),
+                ping_role: args.ping_role.map(|role| role.to_string()),
                 text: args.text,
             };
             let posted = client.reply(args.channel.get(), &reply).await?;
