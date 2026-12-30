@@ -1,5 +1,6 @@
 # For Coolify. It fills in the SERVICE_ variables, asks for the ones marked
-# with ":?", and gives the server an HTTPS domain.
+# with ":?", and gives the server a domain. Change that domain to https://,
+# because clients send their token to it.
 services:
   server:
     build: .
