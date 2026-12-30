@@ -1,0 +1,40 @@
+name: Image
+on:
+  pull_request:
+    paths: [Dockerfile, .dockerignore, compose.yml, .github/workflows/image.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  # Without a real Discord token the server must get as far as the login:
+  # the image runs, the database is reachable and the tables exist.
+  try:
+    runs-on: ubuntu-latest
+    env:
+      CATFISH_TOKENS: only-for-this-test-0123456789abcdef
+      SERVICE_PASSWORD_DB: only-for-this-test
+    steps:
+      - uses: actions/checkout@v7
+      - name: A missing Discord token blocks the deployment
+        run: |
+          if docker compose config -q 2> error; then exit 1; fi
+          cat error
+          grep -q DISCORD_TOKEN error
+      - run: DISCORD_TOKEN=invalid docker compose build --quiet
+      - name: Start with an invalid Discord token
+        env:
+          DISCORD_TOKEN: invalid
+        run: |
+          docker compose up -d --quiet-pull
+          for _ in $(seq 30); do
+            docker compose logs --no-log-prefix server > log
+            grep -q 'Discord login failed' log && break
+            sleep 1
+          done
+          tail -n 5 log
+          grep -q '401: Unauthorized' log
+          docker compose exec -T db psql -U catfish -c '\dt' | tee tables
+          grep -q events tables
+          docker compose run --rm --no-deps -T server sh -c 'id -un; curl --version | head -n 1'
+          docker compose images
