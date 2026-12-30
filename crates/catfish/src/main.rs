@@ -3,8 +3,9 @@ mod discord;
 
 use clap::Parser;
 
-fn main() -> anyhow::Result<()> {
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> anyhow::Result<()> {
     match cli::Cli::parse().command {
-        cli::Command::Discord(args) => discord::run(args),
+        cli::Command::Discord(args) => discord::run(args).await,
     }
 }
