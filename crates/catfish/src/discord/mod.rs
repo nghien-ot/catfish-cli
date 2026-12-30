@@ -4,6 +4,7 @@ mod listen;
 
 pub use args::DiscordArgs;
 use args::DiscordCommand;
+use catfish_proto::discord::Reply;
 use client::Client;
 
 pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
@@ -13,6 +14,14 @@ pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
             let mut out = std::io::stdout().lock();
             listen::listen(&client, &args, listen::POLL_INTERVAL, &mut out).await
         }
-        DiscordCommand::Reply(_) => anyhow::bail!("`discord reply` is not implemented yet"),
+        DiscordCommand::Reply(args) => {
+            let reply = Reply {
+                thread: args.thread.map(|thread| thread.to_string()),
+                text: args.text,
+            };
+            let posted = client.reply(args.channel.get(), &reply).await?;
+            println!("{}", serde_json::to_string(&posted)?);
+            Ok(())
+        }
     }
 }
