@@ -61,7 +61,18 @@ async fn opens_one_thread_per_message(pool: PgPool) {
 async fn refuses_a_wrong_target_or_name(pool: PgPool) {
     let server = MockServer::start().await;
     upsert_channel(&pool, 789, Some(123), "PR 1").await.unwrap();
-    for on in ["123/messages/456", "123/messages/0", "789/messages/456"] {
+    let missing = json!({ "code": 10008, "message": "Unknown Message" });
+    Mock::given(path("/api/v10/channels/123/messages/457/threads"))
+        .respond_with(ResponseTemplate::new(400).set_body_json(missing))
+        .expect(1)
+        .mount(&server)
+        .await;
+    for on in [
+        "123/messages/456",
+        "123/messages/457",
+        "123/messages/0",
+        "789/messages/456",
+    ] {
         assert_eq!(open(&pool, &server, on, "PR 42").await, 404, "{on}");
     }
     for name in [String::new(), "x".repeat(101)] {

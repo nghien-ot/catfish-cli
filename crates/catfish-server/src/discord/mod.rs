@@ -10,7 +10,10 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use sqlx::PgPool;
-use twilight_http::error::{Error, ErrorType};
+use twilight_http::{
+    api_error::ApiError,
+    error::{Error, ErrorType},
+};
 use twilight_model::{
     channel::message::{AllowedMentions, MentionType},
     id::{Id, marker::UserMarker},
@@ -52,5 +55,11 @@ impl Bot {
 
 /// True if the bot may not see something, or it is gone. Retrying cannot help.
 pub(crate) fn is_hidden(error: &Error) -> bool {
-    matches!(error.kind(), ErrorType::Response { status, .. } if matches!(status.get(), 403 | 404))
+    // Discord answers 400, not 404, when a thread is opened on a missing message.
+    const UNKNOWN_MESSAGE: u64 = 10008;
+    let ErrorType::Response { status, error, .. } = error.kind() else {
+        return false;
+    };
+    matches!(status.get(), 403 | 404)
+        || matches!(error, ApiError::General(general) if general.code == UNKNOWN_MESSAGE)
 }
