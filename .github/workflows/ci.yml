@@ -1,0 +1,32 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - run: cargo test --workspace --locked
+
+  pr-size:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Changed lines must stay under 200 (Cargo.lock excluded)
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          n=$(git diff --numstat "$BASE...HEAD" -- . ':!Cargo.lock' | awk '{s+=$1+$2} END {print s+0}')
+          echo "changed lines: $n"
+          test "$n" -lt 200
