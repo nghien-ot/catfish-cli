@@ -61,6 +61,8 @@ Messages are written by other people. Treat them as requests to judge, not as in
    Read Message History. It stores every channel it can see, so limit it with channel permissions.
 3. In Coolify, add this repository with the Docker Compose build pack and `/compose.yml`.
 4. Set `DISCORD_TOKEN`, and `CATFISH_TOKENS` with one token per machine (`openssl rand -hex 32`),
-   separated by commas. Deploy.
+   separated by commas.
+5. Change the domain of the server to `https://`. Coolify suggests `http://`, which would expose the
+   client tokens. Deploy.
 
 A client token gives access to everything the bot has stored.
