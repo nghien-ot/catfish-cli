@@ -20,21 +20,17 @@ pub async fn open(
     let (Some(target), Some(on)) = (id(channel), id(message)) else {
         return Err(not_found(channel, message));
     };
-    let parent = Route {
+    let route = |thread_id| Route {
         channel_id: channel,
-        thread_id: None,
+        thread_id,
     };
-    if state.bot.route(target).await? != Some(parent) {
+    if state.bot.route(target).await? != Some(route(None)) {
         return Err(not_found(channel, message));
     }
     let opened = Opened {
         thread: message.to_string(),
     };
-    let wanted = Route {
-        channel_id: channel,
-        thread_id: Some(message),
-    };
-    if state.bot.route(on).await? == Some(wanted) {
+    if state.bot.route(on).await? == Some(route(Some(message))) {
         return Ok(Json(opened));
     }
 

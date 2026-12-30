@@ -12,15 +12,20 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 use wiremock::{
     Mock, MockServer, ResponseTemplate,
-    matchers::{body_partial_json, method, path},
+    matchers::{any, body_partial_json, method, path},
 };
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
 async fn open(pool: &PgPool, server: &MockServer, on: &str, name: &str) -> u16 {
-    upsert_channel(pool, 123, None, "code-review")
-        .await
-        .unwrap();
+    // Discord explains every refusal in JSON.
+    let unknown = json!({ "code": 10003, "message": "Unknown Channel" });
+    Mock::given(any())
+        .respond_with(ResponseTemplate::new(404).set_body_json(unknown))
+        .with_priority(9)
+        .mount(server)
+        .await;
+    upsert_channel(pool, 123, None, "reviews").await.unwrap();
     let state = AppState {
         bot: bot(pool, server),
         tokens: std::sync::Arc::new(Tokens::parse(TOKEN).unwrap()),
@@ -54,7 +59,6 @@ async fn opens_one_thread_per_message(pool: PgPool) {
 
 #[sqlx::test(migrator = "MIGRATOR")]
 async fn refuses_a_wrong_target_or_name(pool: PgPool) {
-    // The fake Discord answers 404 to everything.
     let server = MockServer::start().await;
     upsert_channel(&pool, 789, Some(123), "PR 1").await.unwrap();
     for on in ["123/messages/456", "123/messages/0", "789/messages/456"] {
