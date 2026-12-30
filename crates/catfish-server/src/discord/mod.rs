@@ -51,6 +51,6 @@ impl Bot {
 }
 
 /// True if the bot may not see something, or it is gone. Retrying cannot help.
-fn is_hidden(error: &Error) -> bool {
+pub(crate) fn is_hidden(error: &Error) -> bool {
     matches!(error.kind(), ErrorType::Response { status, .. } if matches!(status.get(), 403 | 404))
 }

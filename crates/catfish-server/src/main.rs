@@ -25,10 +25,13 @@ async fn main() -> anyhow::Result<()> {
         .await
         .context("no database")?;
     MIGRATOR.run(&pool).await?;
-    let bot = Bot::connect(pool.clone(), discord_token.clone()).await?;
+    let bot = Bot::connect(pool, discord_token.clone()).await?;
 
     let listener = TcpListener::bind("0.0.0.0:8080").await?;
-    let app = router(AppState { pool, tokens });
+    let app = router(AppState {
+        bot: bot.clone(),
+        tokens,
+    });
     tracing::info!("listening on port 8080");
     // Both run forever. If one ends, exit so that the container restarts.
     tokio::select! {

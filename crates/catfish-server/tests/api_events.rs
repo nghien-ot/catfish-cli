@@ -1,4 +1,6 @@
 mod common;
+#[path = "common/discord.rs"]
+mod discord;
 
 use axum::{
     body::{Body, to_bytes},
@@ -16,7 +18,7 @@ const TOKEN: &str = "0123456789abcdef0123456789abcdef";
 
 async fn get(pool: &PgPool, path: &str, token: &str) -> (u16, String) {
     let state = AppState {
-        pool: pool.clone(),
+        bot: discord::bot(pool, &wiremock::MockServer::start().await),
         tokens: std::sync::Arc::new(Tokens::parse(TOKEN).unwrap()),
     };
     let request = Request::get(path)
