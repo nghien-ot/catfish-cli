@@ -43,6 +43,18 @@ pub struct Reply {
     pub text: String,
 }
 
+/// A thread to open on a message.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NewThread {
+    pub name: String,
+}
+
+/// The ID of an opened thread.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Opened {
+    pub thread: String,
+}
+
 /// The ID of a posted message.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Posted {

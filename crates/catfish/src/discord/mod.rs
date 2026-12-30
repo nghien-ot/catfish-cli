@@ -4,7 +4,7 @@ mod listen;
 
 pub use args::DiscordArgs;
 use args::DiscordCommand;
-use catfish_proto::discord::Reply;
+use catfish_proto::discord::{NewThread, Reply};
 use client::Client;
 
 pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
@@ -21,6 +21,13 @@ pub async fn run(args: DiscordArgs) -> anyhow::Result<()> {
             };
             let posted = client.reply(args.channel.get(), &reply).await?;
             println!("{}", serde_json::to_string(&posted)?);
+            Ok(())
+        }
+        DiscordCommand::Thread(args) => {
+            let (channel, message) = (args.channel.get(), args.message.get());
+            let thread = NewThread { name: args.name };
+            let opened = client.open_thread(channel, message, &thread).await?;
+            println!("{}", serde_json::to_string(&opened)?);
             Ok(())
         }
     }

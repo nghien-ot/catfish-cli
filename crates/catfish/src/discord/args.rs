@@ -20,6 +20,8 @@ pub enum DiscordCommand {
     Listen(ListenArgs),
     /// Post a message to a channel or one of its threads.
     Reply(ReplyArgs),
+    /// Open a thread on a message, or find the one it has.
+    Thread(ThreadArgs),
 }
 
 #[derive(Debug, Args)]
@@ -40,6 +42,16 @@ pub struct ReplyArgs {
     pub thread: Option<NonZeroU64>,
     /// Message text.
     pub text: String,
+}
+
+#[derive(Debug, Args)]
+pub struct ThreadArgs {
+    /// Discord channel ID.
+    pub channel: NonZeroU64,
+    /// Message ID, as shown in the `listen` output.
+    pub message: NonZeroU64,
+    /// Name of the thread, at most 100 characters.
+    pub name: String,
 }
 
 #[cfg(test)]
