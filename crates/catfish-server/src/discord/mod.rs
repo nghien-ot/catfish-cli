@@ -1,3 +1,4 @@
+mod archived;
 mod channels;
 mod convert;
 mod ingest;
@@ -9,6 +10,7 @@ use sqlx::PgPool;
 use twilight_http::error::{Error, ErrorType};
 use twilight_model::id::{Id, marker::UserMarker};
 
+pub use archived::archived_threads;
 pub use convert::{delete_event, edit_event, message_event, snowflake};
 pub use ingest::handle;
 
