@@ -1,6 +1,6 @@
 use std::time::Duration;
 
-use catfish_proto::discord::{Event, Posted, Reply};
+use catfish_proto::discord::{Event, NewThread, Opened, Posted, Reply};
 use reqwest::{Response, StatusCode};
 
 pub struct Client {
@@ -40,6 +40,23 @@ impl Client {
     pub async fn reply(&self, channel: u64, reply: &Reply) -> Result<Posted, ClientError> {
         let url = format!("{}/v1/discord/channels/{channel}/messages", self.url);
         let request = self.http.post(url).json(reply);
+        let response = request.bearer_auth(&self.token).send().await;
+        let response = check(response.map_err(temporary)?).await?;
+        response.json().await.map_err(temporary)
+    }
+
+    /// Safe to repeat: a message has at most one thread.
+    pub async fn open_thread(
+        &self,
+        channel: u64,
+        message: u64,
+        thread: &NewThread,
+    ) -> Result<Opened, ClientError> {
+        let url = format!(
+            "{}/v1/discord/channels/{channel}/messages/{message}/thread",
+            self.url
+        );
+        let request = self.http.post(url).json(thread);
         let response = request.bearer_auth(&self.token).send().await;
         let response = check(response.map_err(temporary)?).await?;
         response.json().await.map_err(temporary)
